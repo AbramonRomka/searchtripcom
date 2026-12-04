@@ -4,8 +4,8 @@ import time
 import requests
 from playwright.sync_api import sync_playwright
 
-TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
+TELEGRAM_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
+TELEGRAM_CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
 URLS = [
     {
@@ -29,11 +29,9 @@ URLS = [
 def get_min_price(page, url):
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
-        # Ждём 12 секунд, чтобы Trip.com успел подгрузить выдачу авиакомпаний
         time.sleep(12)
         
         text = page.inner_text("body")
-        # Ищем цены в рублях (формат вроде "73 244 ₽" или "73244 ₽" или "RUB 73 244")
         matches = re.findall(r'(?:₽|RUB)\s*([\d\s\u00a0]+)|([\d\s\u00a0]+)\s*(?:₽|RUB)', text)
         
         prices = []
@@ -42,13 +40,12 @@ def get_min_price(page, url):
             clean = re.sub(r'\D', '', raw)
             if clean:
                 val = int(clean)
-                # Отсекаем случайные мелкие цифры и оставляем реалистичный диапазон цен на билеты
                 if 20000 <= val <= 500000:
                     prices.append(val)
                     
         if prices:
             return f"{min(prices):,} ₽".replace(",", " ")
-        return "Не удалось распознать цену (возможно, капча или долгая загрузка)"
+        return "Не удалось распознать цену"
     except Exception as e:
         return f"Ошибка: {str(e)[:50]}"
 
@@ -56,13 +53,17 @@ def send_telegram(message):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
         print("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID")
         return
-    api_url = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
-    requests.post(api_url, json={
+    # Убираем префикс bot, если пользователь случайно скопировал его в секрет
+    clean_token = TELEGRAM_TOKEN.removeprefix("bot")
+    api_url = f"https://telegram.org{clean_token}/sendMessage"
+    
+    resp = requests.post(api_url, json={
         "chat_id": TELEGRAM_CHAT_ID,
         "text": message,
         "parse_mode": "HTML",
         "disable_web_page_preview": True
     })
+    print("Статус Telegram:", resp.status_code, resp.text)
 
 def main():
     results = ["✈️ <b>Мониторинг цен СПб — Шанхай (Trip.com):</b>\n"]
