@@ -1,8 +1,11 @@
 import os
 import re
 import time
-import requests
+import json
+import urllib.request
 from playwright.sync_api import sync_playwright
+
+print("=== ЗАПУСК СКРИПТА V4 ===")
 
 RAW_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
 TELEGRAM_CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
@@ -50,25 +53,30 @@ def get_min_price(page, url):
         return f"Ошибка: {str(e)[:50]}"
 
 def send_telegram(message):
-    # Ищем в секрете именно шаблон токена: цифры:буквы_и_символы
-    match = re.search(r'(\d{8,12}:[A-Za-z0-9_-]{30,45})', RAW_TOKEN)
-    if not match:
-        print(f"ОШИБКА: В TELEGRAM_TOKEN не найден валидный токен! Длина полученной строки: {len(RAW_TOKEN)}")
-        return
-    if not TELEGRAM_CHAT_ID:
-        print("ОШИБКА: Не задан TELEGRAM_CHAT_ID")
+    if not RAW_TOKEN or not TELEGRAM_CHAT_ID:
+        print("ОШИБКА: Пустой токен или CHAT_ID")
         return
 
-    clean_token = match.group(1)
-    api_url = f"https://telegram.org{clean_token}/sendMessage"
-    
-    resp = requests.post(api_url, json={
+    # Собираем URL по частям, исключая любые проблемы с форматированием
+    host = "https://telegram.org"
+    path = "/bot" + RAW_TOKEN + "/sendMessage"
+    full_url = host + path
+
+    payload = json.dumps({
         "chat_id": TELEGRAM_CHAT_ID,
         "text": message,
         "parse_mode": "HTML",
         "disable_web_page_preview": True
-    })
-    print("Статус Telegram:", resp.status_code, resp.text)
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        full_url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        print("Успешно отправлено! Ответ Telegram:", resp.read().decode("utf-8"))
 
 def main():
     results = ["✈️ <b>Мониторинг цен СПб — Шанхай (Trip.com):</b>\n"]
