@@ -5,8 +5,8 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 # ВСТАВЬТЕ ВАШИ ДАННЫЕ ВНУТРЬ КАВЫЧЕК НИЖЕ:
-TELEGRAM_TOKEN = 7009172505:AAG0fWDJXyGLLEsRbqkA1DfwBRuaJxgySQI
-TELEGRAM_CHAT_ID = 1089472484
+TELEGRAM_TOKEN = "7009172505:AAG0fWDJXyGLLEsRbqkA1DfwBRuaJxgySQI"
+TELEGRAM_CHAT_ID = "1089472484"
 
 URLS = [
     {
