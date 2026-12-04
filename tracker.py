@@ -31,25 +31,38 @@ URLS = [
 def get_min_price(page, url):
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
-        time.sleep(15)
         
-        text = page.inner_text("body")
-        matches = re.findall(r'(?:₽|RUB)\s*([\d\s\u00a0]+)|([\d\s\u00a0]+)\s*(?:₽|RUB)', text)
-        
-        prices = []
-        for m1, m2 in matches:
-            raw = m1 or m2
-            clean = re.sub(r'\D', '', raw)
-            if clean:
-                val = int(clean)
-                if 20000 <= val <= 500000:
-                    prices.append(val)
-                    
-        if prices:
-            return f"{min(prices):,} ₽".replace(",", " ")
-        return f"Не распознано (URL: {page.url[:40]}...)"
+        if "://trip.com" in page.url:
+            return "Блокировка капчей (://trip.com)"
+
+        # Ждём появления первой карточки с ценой рейса (до 20 секунд)
+        try:
+            page.wait_for_selector('[data-testid="flight_price_1-0"], span[data-price]', timeout=20000)
+            time.sleep(2) # Даём 2 секунды на финальное обновление сортировки по цене
+        except Exception:
+            if "://trip.com" in page.url:
+                return "Блокировка капчей (://trip.com)"
+            return "Не дождались загрузки списка рейсов"
+
+        # 1. Приоритетно берём именно flight_price_1-0 (первый рейс в выдаче)
+        el = page.query_selector('[data-testid="flight_price_1-0"]')
+        if not el:
+            # 2. Запасной вариант — первый элемент с data-price на странице
+            el = page.query_selector('span[data-price]')
+
+        if el:
+            raw_price = el.get_attribute("data-price")
+            if raw_price and raw_price.isdigit():
+                return f"{int(raw_price):,} ₽".replace(",", " ")
+            # Если атрибута data-price нет, берём текст внутри тега
+            clean_text = re.sub(r'\D', '', el.inner_text())
+            if clean_text:
+                return f"{int(clean_text):,} ₽".replace(",", " ")
+
+        return "Не удалось найти тег цены"
     except Exception as e:
         return f"Ошибка: {str(e)[:50]}"
+
 
 def send_telegram(message):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
