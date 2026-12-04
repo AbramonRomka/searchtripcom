@@ -30,7 +30,7 @@ URLS = [
 ]
 
 def get_min_price(context, url, max_retries=3):
-    last_error = "Не дождались загрузки списка рейсов"
+    last_error = "Не дождались загрузки списка"
     
     for attempt in range(1, max_retries + 1):
         page = context.new_page()
@@ -66,7 +66,7 @@ def get_min_price(context, url, max_retries=3):
             if "verify.trip.com" in page.url:
                 last_error = "Блокировка капчей (verify.trip.com)"
             elif "Timeout" in str(e):
-                last_error = "Не дождались загрузки списка рейсов"
+                last_error = "Не дождались загрузки списка"
             else:
                 last_error = f"Ошибка: {str(e)[:40]}"
         finally:
