@@ -1,0 +1,32 @@
+name: Check Trip.com Prices
+
+on:
+  schedule:
+    # Запуск каждые 3 часа (в 00:15, 03:15, 06:15 и т.д. по UTC)
+    - cron: '15 */3 * * *'
+  # Позволяет запускать скрипт вручную кнопкой для проверки
+  workflow_dispatch:
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run price tracker
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python tracker.py
