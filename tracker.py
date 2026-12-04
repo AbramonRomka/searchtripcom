@@ -3,6 +3,7 @@ import re
 import time
 import json
 import urllib.request
+from urllib.parse import urlunsplit
 from playwright.sync_api import sync_playwright
 
 TELEGRAM_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
@@ -30,7 +31,7 @@ URLS = [
 def get_min_price(page, url):
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=60000)
-        time.sleep(12)
+        time.sleep(15)
         
         text = page.inner_text("body")
         matches = re.findall(r'(?:₽|RUB)\s*([\d\s\u00a0]+)|([\d\s\u00a0]+)\s*(?:₽|RUB)', text)
@@ -46,25 +47,18 @@ def get_min_price(page, url):
                     
         if prices:
             return f"{min(prices):,} ₽".replace(",", " ")
-        return "Не удалось распознать цену"
+        return f"Не распознано (URL: {page.url[:40]}...)"
     except Exception as e:
         return f"Ошибка: {str(e)[:50]}"
 
 def send_telegram(message):
-    token = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
-    chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        print("ОШИБКА: Не заданы секреты")
+        return
 
-    # Формируем адрес с помощью urllib.parse, чтобы исключить любые искажения строки
-    from urllib.parse import urlunsplit
-    full_url = urlunsplit(("https", "api.telegram.org", f"/bot{token}/sendMessage", "", ""))
-
-    # Печатаем в лог структуру URL, заменив сам токен на [OK]
-    safe_debug = full_url.replace(token, "[TOKEN_OK]") if token else full_url
-    print("DEBUG URL:", safe_debug)
-    print("DEBUG CHAT_ID:", repr(chat_id))
-
+    full_url = urlunsplit(("https", "api.telegram.org", f"/bot{TELEGRAM_TOKEN}/sendMessage", "", ""))
     payload = json.dumps({
-        "chat_id": chat_id,
+        "chat_id": TELEGRAM_CHAT_ID,
         "text": message,
         "parse_mode": "HTML",
         "disable_web_page_preview": True
@@ -76,23 +70,23 @@ def send_telegram(message):
         headers={"Content-Type": "application/json"},
         method="POST"
     )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            print("HTTP STATUS:", resp.status)
-            print("FINAL URL:", resp.geturl().replace(token, "[TOKEN_OK]") if token else resp.geturl())
-            print("RESPONSE:", resp.read().decode("utf-8")[:500])
-    except Exception as e:
-        print("REQUEST ERROR:", repr(e))
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        print("Отправлено в Telegram:", resp.status)
 
 def main():
     results = ["✈️ <b>Мониторинг цен СПб — Шанхай (Trip.com):</b>\n"]
     
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-            locale="ru-RU"
+        browser = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"]
         )
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            locale="ru-RU",
+            viewport={"width": 1920, "height": 1080}
+        )
+        context.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         page = context.new_page()
         
         for item in URLS:
