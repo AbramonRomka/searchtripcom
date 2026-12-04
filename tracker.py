@@ -100,7 +100,7 @@ def send_telegram(message):
         print("Отправлено в Telegram:", resp.status)
 
 def main():
-    results = ["Мониторинг курса:\n"]
+    results = []
     
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
