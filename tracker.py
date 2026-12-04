@@ -7,8 +7,8 @@ from playwright.sync_api import sync_playwright
 
 print("=== ЗАПУСК СКРИПТА V4 ===")
 
-RAW_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
-TELEGRAM_CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+RAW_TOKEN = 7009172505:AAG0fWDJXyGLLEsRbqkA1DfwBRuaJxgySQI
+TELEGRAM_CHAT_ID = 1089472484
 
 URLS = [
     {
