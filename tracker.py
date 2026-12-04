@@ -51,15 +51,20 @@ def get_min_price(page, url):
         return f"Ошибка: {str(e)[:50]}"
 
 def send_telegram(message):
-    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        print("ОШИБКА: Пустой TELEGRAM_TOKEN или TELEGRAM_CHAT_ID")
-        return
+    token = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
+    chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
-    # Собираем URL через join, чтобы слэши гарантированно были на месте
-    full_url = "/".join(["https://telegram.org", f"bot{TELEGRAM_TOKEN}", "sendMessage"])
-    
+    # Формируем адрес с помощью urllib.parse, чтобы исключить любые искажения строки
+    from urllib.parse import urlunsplit
+    full_url = urlunsplit(("https", "api.telegram.org", f"/bot{token}/sendMessage", "", ""))
+
+    # Печатаем в лог структуру URL, заменив сам токен на [OK]
+    safe_debug = full_url.replace(token, "[TOKEN_OK]") if token else full_url
+    print("DEBUG URL:", safe_debug)
+    print("DEBUG CHAT_ID:", repr(chat_id))
+
     payload = json.dumps({
-        "chat_id": TELEGRAM_CHAT_ID,
+        "chat_id": chat_id,
         "text": message,
         "parse_mode": "HTML",
         "disable_web_page_preview": True
@@ -71,8 +76,13 @@ def send_telegram(message):
         headers={"Content-Type": "application/json"},
         method="POST"
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        print("Успешно отправлено! Ответ Telegram:", resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            print("HTTP STATUS:", resp.status)
+            print("FINAL URL:", resp.geturl().replace(token, "[TOKEN_OK]") if token else resp.geturl())
+            print("RESPONSE:", resp.read().decode("utf-8")[:500])
+    except Exception as e:
+        print("REQUEST ERROR:", repr(e))
 
 def main():
     results = ["✈️ <b>Мониторинг цен СПб — Шанхай (Trip.com):</b>\n"]
