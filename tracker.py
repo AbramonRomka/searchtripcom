@@ -4,25 +4,25 @@ import time
 import requests
 from playwright.sync_api import sync_playwright
 
-TELEGRAM_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
+RAW_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
 TELEGRAM_CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
 URLS = [
     {
         "name": "29 мар – 9 апр",
-        "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-29&returndate=2027-04-09&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772903"
+        "url": "https://trip.com"
     },
     {
         "name": "30 мар – 10 апр",
-        "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-30&returndate=2027-04-10&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772906"
+        "url": "https://trip.com"
     },
     {
         "name": "31 мар – 11 апр",
-        "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-31&returndate=2027-04-11&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772903"
+        "url": "https://trip.com"
     },
     {
         "name": "1 апр – 11 апр",
-        "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-04-01&returndate=2027-04-11&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99771902"
+        "url": "https://trip.com"
     }
 ]
 
@@ -50,11 +50,16 @@ def get_min_price(page, url):
         return f"Ошибка: {str(e)[:50]}"
 
 def send_telegram(message):
-    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        print("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID")
+    # Ищем в секрете именно шаблон токена: цифры:буквы_и_символы
+    match = re.search(r'(\d{8,12}:[A-Za-z0-9_-]{30,45})', RAW_TOKEN)
+    if not match:
+        print(f"ОШИБКА: В TELEGRAM_TOKEN не найден валидный токен! Длина полученной строки: {len(RAW_TOKEN)}")
         return
-    # Убираем префикс bot, если пользователь случайно скопировал его в секрет
-    clean_token = TELEGRAM_TOKEN.removeprefix("bot")
+    if not TELEGRAM_CHAT_ID:
+        print("ОШИБКА: Не задан TELEGRAM_CHAT_ID")
+        return
+
+    clean_token = match.group(1)
     api_url = f"https://telegram.org{clean_token}/sendMessage"
     
     resp = requests.post(api_url, json={
