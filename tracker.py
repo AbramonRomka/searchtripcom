@@ -1,12 +1,12 @@
+import os
 import re
 import time
 import json
 import urllib.request
 from playwright.sync_api import sync_playwright
 
-# ВСТАВЬТЕ ВАШИ ДАННЫЕ ВНУТРЬ КАВЫЧЕК НИЖЕ:
-TELEGRAM_TOKEN = "7009172505:AAG0fWDJXyGLLEsRbqkA1DfwBRuaJxgySQI"
-TELEGRAM_CHAT_ID = "1089472484"
+TELEGRAM_TOKEN = (os.environ.get("TELEGRAM_TOKEN") or "").strip()
+TELEGRAM_CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
 URLS = [
     {
@@ -51,12 +51,15 @@ def get_min_price(page, url):
         return f"Ошибка: {str(e)[:50]}"
 
 def send_telegram(message):
-    token = TELEGRAM_TOKEN.strip()
-    chat_id = str(TELEGRAM_CHAT_ID).strip()
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        print("ОШИБКА: Пустой TELEGRAM_TOKEN или TELEGRAM_CHAT_ID")
+        return
 
-    full_url = f"https://telegram.org{token}/sendMessage"
+    # Собираем URL через join, чтобы слэши гарантированно были на месте
+    full_url = "/".join(["https://telegram.org", f"bot{TELEGRAM_TOKEN}", "sendMessage"])
+    
     payload = json.dumps({
-        "chat_id": chat_id,
+        "chat_id": TELEGRAM_CHAT_ID,
         "text": message,
         "parse_mode": "HTML",
         "disable_web_page_preview": True
@@ -69,7 +72,7 @@ def send_telegram(message):
         method="POST"
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
-        print("Ответ Telegram:", resp.read().decode("utf-8"))
+        print("Успешно отправлено! Ответ Telegram:", resp.read().decode("utf-8"))
 
 def main():
     results = ["✈️ <b>Мониторинг цен СПб — Шанхай (Trip.com):</b>\n"]
