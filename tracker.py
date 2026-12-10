@@ -3,6 +3,7 @@ import re
 import time
 import json
 import random
+import math
 import urllib.request
 from urllib.parse import urlunsplit
 from playwright.sync_api import sync_playwright
@@ -35,8 +36,7 @@ URLS = [
 
 
 def format_rub(amount):
-    return f"{int(amount):,} ₽".replace(",", " ")
-
+    return f"{math.ceil(amount / 1000):,} ₽".replace(",", " ")
 
 def get_min_price(context, url, max_retries=3):
     last_error = "Не дождались загрузки списка"
