@@ -12,22 +12,22 @@ TELEGRAM_CHAT_ID = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
 
 URLS = [
     {
-        "name": "2001",
+        "name": "11-2001",
         "hotel": 180000,
         "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-20&returndate=2027-04-01&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772902"
     },
     {
-        "name": "2708",
+        "name": "11-2708",
         "hotel": 180000,
         "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-27&returndate=2027-04-08&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772902"
     },
     {
-        "name": "2709",
+        "name": "12-2709",
         "hotel": 196000,
         "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-27&returndate=2027-04-09&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772902"
     },
     {
-        "name": "2710",
+        "name": "13-2710",
         "hotel": 214000,
         "url": "https://ru.trip.com/flights/showfarefirst?curr=RUB&to=list&flighttype=d&dcity=LED&acity=SHA&startdate=2027-03-27&returndate=2027-04-10&class=y&quantity=1&sort=price&transfer_type=0&from=pricealert&lowpricesource=lowPriceSubscribe&subsid=99772902"
     }
@@ -139,7 +139,7 @@ def main():
                 trip_total = flights_total + hotel_price
                 results.append(
                     f"• <a href='{item['url']}'>{item['name']}</a>: <b>{format_rub(trip_total)}</b> "
-                    f"(билеты: {format_rub(ticket_price)} × 2 + отель: {format_rub(hotel_price)})"
+                    f"({format_rub(ticket_price)})"
                 )
             else:
                 results.append(f"• <a href='{item['url']}'>{item['name']}</a>: <b>{ticket_price}</b>")
